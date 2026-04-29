@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Своя игра: Dasha in the City</title>
+    <style>
+      :root {
+        --bg: #090909;
+        --panel: rgba(255, 255, 255, 0.08);
+        --panel-strong: rgba(255, 255, 255, 0.14);
+        --text: #fffafc;
+        --muted: rgba(255, 250, 252, 0.72);
+        --pink: #ff5f9f;
+        --pink-soft: #ffb8d2;
+        --pink-glow: rgba(255, 95, 159, 0.28);
+        --shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+        --radius: 24px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Avenir Next", "Helvetica Neue", sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(circle at top left, rgba(255, 95, 159, 0.22), transparent 28%),
+          radial-gradient(circle at right 20%, rgba(255, 255, 255, 0.09), transparent 20%),
+          linear-gradient(180deg, #151515 0%, #050505 100%);
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background:
+          linear-gradient(140deg, transparent 0 47%, rgba(255, 255, 255, 0.03) 47% 53%, transparent 53% 100%),
+          linear-gradient(180deg, rgba(255, 255, 255, 0.015), rgba(255, 255, 255, 0));
+      }
+
+      .app {
+        position: relative;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px 14px 40px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+
+      .title-wrap {
+        max-width: 70%;
+      }
+
+      .eyebrow {
+        margin: 0 0 6px;
+        color: var(--pink-soft);
+        font-size: 0.76rem;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: "Didot", "Bodoni 72", "Times New Roman", serif;
+        font-size: clamp(2rem, 5vw, 4rem);
+        line-height: 0.95;
+        font-weight: 700;
+      }
+
+      .subtitle {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 0.95rem;
+        line-height: 1.4;
+      }
+
+      .score-card {
+        min-width: 112px;
+        padding: 14px 16px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.06);
+        text-align: right;
+        backdrop-filter: blur(16px);
+        box-shadow: var(--shadow);
+      }
+
+      .score-label {
+        display: block;
+        color: var(--muted);
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+      }
+
+      .score-value {
+        display: block;
+        margin-top: 6px;
+        font-size: clamp(1.8rem, 5vw, 2.6rem);
+        font-weight: 700;
+        color: var(--pink-soft);
+      }
+
+      .board-shell {
+        padding: 14px;
+        border-radius: 32px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(12px);
+      }
+
+      .board {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .topic,
+      .question-cell {
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 20px;
+      }
+
+      .topic {
+        min-height: 92px;
+        padding: 12px 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        background:
+          linear-gradient(180deg, rgba(255, 95, 159, 0.22), rgba(255, 255, 255, 0.04)),
+          rgba(0, 0, 0, 0.35);
+        font-family: "Didot", "Bodoni 72", "Times New Roman", serif;
+        font-size: clamp(0.86rem, 2vw, 1.2rem);
+        line-height: 1.12;
+      }
+
+      .question-cell {
+        min-height: 86px;
+        padding: 10px;
+        appearance: none;
+        width: 100%;
+        color: var(--text);
+        background:
+          linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)),
+          rgba(0, 0, 0, 0.4);
+        font: inherit;
+        cursor: pointer;
+        transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+      }
+
+      .question-cell:hover,
+      .question-cell:focus-visible {
+        outline: none;
+        transform: translateY(-2px);
+        border-color: rgba(255, 184, 210, 0.9);
+        box-shadow: 0 0 0 3px rgba(255, 95, 159, 0.14);
+      }
+
+      .question-cell span {
+        display: block;
+        color: var(--pink-soft);
+        font-size: clamp(1.45rem, 5vw, 2.4rem);
+        font-weight: 800;
+        letter-spacing: 0.03em;
+      }
+
+      .question-cell.is-used {
+        opacity: 0.28;
+        cursor: default;
+        pointer-events: none;
+      }
+
+      .question-cell.is-used span {
+        color: rgba(255, 255, 255, 0.5);
+      }
+
+      .actions {
+        display: flex;
+        justify-content: center;
+        margin-top: 18px;
+      }
+
+      .secondary-btn,
+      .primary-btn,
+      .choice-btn {
+        appearance: none;
+        border: 0;
+        border-radius: 999px;
+        padding: 14px 22px;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+      }
+
+      .secondary-btn:hover,
+      .primary-btn:hover,
+      .choice-btn:hover,
+      .secondary-btn:focus-visible,
+      .primary-btn:focus-visible,
+      .choice-btn:focus-visible {
+        outline: none;
+        transform: translateY(-1px);
+      }
+
+      .secondary-btn {
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.12);
+      }
+
+      .primary-btn {
+        color: #12070d;
+        background: linear-gradient(180deg, #ffd7e6, #ff8db7);
+        box-shadow: 0 18px 36px rgba(255, 95, 159, 0.28);
+      }
+
+      .choice-btn {
+        min-width: 132px;
+      }
+
+      .choice-btn.correct {
+        color: #12070d;
+        background: linear-gradient(180deg, #ffe2ed, #ff8fb8);
+      }
+
+      .choice-btn.wrong {
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.12);
+      }
+
+      .overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+        background: rgba(7, 7, 7, 0.86);
+        backdrop-filter: blur(14px);
+      }
+
+      .overlay.is-open {
+        display: flex;
+      }
+
+      .card {
+        width: min(900px, 100%);
+        min-height: min(82vh, 760px);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 18px;
+        padding: clamp(20px, 4vw, 38px);
+        border-radius: 34px;
+        background:
+          radial-gradient(circle at top right, rgba(255, 95, 159, 0.18), transparent 30%),
+          linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)),
+          #101010;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: var(--shadow);
+      }
+
+      .card-meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        color: var(--muted);
+        text-transform: uppercase;
+        font-size: 0.78rem;
+        letter-spacing: 0.14em;
+      }
+
+      .card-question,
+      .card-answer {
+        margin: 0;
+        text-align: center;
+      }
+
+      .card-question {
+        font-family: "Didot", "Bodoni 72", "Times New Roman", serif;
+        font-size: clamp(2rem, 5.4vw, 4.5rem);
+        line-height: 1.08;
+      }
+
+      .answer-block {
+        display: none;
+        padding: 20px;
+        border-radius: 26px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .answer-block.is-visible {
+        display: block;
+      }
+
+      .answer-label {
+        display: block;
+        margin-bottom: 12px;
+        color: var(--pink-soft);
+        text-transform: uppercase;
+        letter-spacing: 0.18em;
+        font-size: 0.78rem;
+      }
+
+      .card-answer {
+        font-size: clamp(1.1rem, 3vw, 1.7rem);
+        line-height: 1.45;
+      }
+
+      .card-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+      }
+
+      .final-banner {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+        background: rgba(4, 4, 4, 0.92);
+      }
+
+      .final-banner.is-open {
+        display: flex;
+      }
+
+      .final-card {
+        width: min(760px, 100%);
+        padding: clamp(28px, 5vw, 48px);
+        border-radius: 34px;
+        text-align: center;
+        background:
+          radial-gradient(circle at top, rgba(255, 95, 159, 0.34), transparent 35%),
+          linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05)),
+          #111111;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 28px 80px rgba(255, 95, 159, 0.18);
+      }
+
+      .final-card h2 {
+        margin: 0 0 18px;
+        font-family: "Didot", "Bodoni 72", "Times New Roman", serif;
+        font-size: clamp(2.2rem, 7vw, 4.8rem);
+        line-height: 0.98;
+      }
+
+      .final-card p {
+        margin: 0;
+        font-size: clamp(1.1rem, 3vw, 1.8rem);
+        line-height: 1.45;
+      }
+
+      .final-score {
+        color: var(--pink-soft);
+        font-weight: 800;
+      }
+
+      @media (max-width: 720px) {
+        .app {
+          padding: 14px 10px 28px;
+        }
+
+        .topbar {
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        .title-wrap {
+          max-width: 100%;
+        }
+
+        .score-card {
+          width: fit-content;
+          min-width: 0;
+        }
+
+        .board-shell {
+          padding: 10px;
+          border-radius: 24px;
+        }
+
+        .board {
+          gap: 6px;
+        }
+
+        .topic {
+          min-height: 78px;
+          padding: 10px 6px;
+          font-size: 0.8rem;
+        }
+
+        .question-cell {
+          min-height: 68px;
+          padding: 8px 6px;
+          border-radius: 16px;
+        }
+
+        .question-cell span {
+          font-size: 1.2rem;
+        }
+
+        .card {
+          min-height: min(88vh, 900px);
+          border-radius: 28px;
+        }
+
+        .card-meta {
+          font-size: 0.66rem;
+        }
+
+        .card-actions {
+          flex-direction: column;
+        }
+
+        .choice-btn,
+        .primary-btn,
+        .secondary-btn {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <section class="topbar">
+        <div class="title-wrap">
+          <p class="eyebrow">Bride and the City</p>
+          <h1>Dasha in the City</h1>
+          <p class="subtitle">
+            Своя игра в стиле Sex and the City. Выбирай вопрос, открывай ответ и собирай очки.
+          </p>
+        </div>
+        <aside class="score-card">
+          <span class="score-label">Счет</span>
+          <span class="score-value" id="score">0</span>
+        </aside>
+      </section>
+
+      <section class="board-shell">
+        <div class="board" id="board"></div>
+      </section>
+
+      <div class="actions">
+        <button class="secondary-btn" id="resetGame" type="button">Начать заново</button>
+      </div>
+    </main>
+
+    <section class="overlay" id="questionOverlay" aria-hidden="true">
+      <div class="card">
+        <div class="card-meta">
+          <span id="cardTopic"></span>
+          <span id="cardValue"></span>
+        </div>
+
+        <p class="card-question" id="cardQuestion"></p>
+
+        <div class="answer-block" id="answerBlock">
+          <span class="answer-label">Ответ</span>
+          <p class="card-answer" id="cardAnswer"></p>
+        </div>
+
+        <div class="card-actions" id="questionActions">
+          <button class="primary-btn" id="showAnswer" type="button">Узнать ответ</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="final-banner" id="finalBanner" aria-hidden="true">
+      <div class="final-card">
+        <h2>Поздравляем, Даша!</h2>
+        <p>
+          Ты набрала <span class="final-score" id="finalScore">0</span>.<br />
+          Шикарная невеста
+        </p>
+      </div>
+    </section>
+
+    <script>
+      const gameData = [
+        {
+          topic: "Вопросы от Кости",
+          questions: [
+            { value: 100, question: "", answer: "" },
+            { value: 200, question: "", answer: "" },
+            { value: 300, question: "", answer: "" },
+            { value: 400, question: "", answer: "" },
+            { value: 500, question: "", answer: "" }
+          ]
+        },
+        {
+          topic: "Вопросы от Жужи",
+          questions: [
+            { value: 100, question: "Сколько клещей снял с меня Попуся на мой день рождения?", answer: "Около 80" },
+            { value: 200, question: "Как зовут мою лучшую подружку?", answer: "Буррита" },
+            {
+              value: 300,
+              question: "Куда родители возили меня на глупой машине?",
+              answer: "В Боснию, в Черногорию на море, в Девчибаре, в дом под Нови-Садом, в сербскую деревню 3 раза"
+            },
+            { value: 400, question: "Момуся, когда я получила сербский павспорт?", answer: "23.03.2024" },
+            { value: 500, question: "Вспомни 25 моих названий", answer: "Дашуль, тут ты точно должна справиться" }
+          ]
+        },
+        {
+          topic: "Готова стать женой?",
+          questions: [
+            {
+              value: 100,
+              question: "Какой предлог прогулки на лодочке был в день, когда Костя сделал тебе предложение?",
+              answer: "Отмечаем день нашей дружбы (с Машей и Ромой), поэтому мы тут собрались"
+            },
+            {
+              value: 200,
+              question: "Что тебя очень удивило в первом магазине свадебных платьев в Сербии?",
+              answer: "Что нельзя платья фотографировать и что цена на такое же платье, как в РФ, почти в 2 раза выше"
+            },
+            { value: 300, question: "", answer: "" },
+            { value: 400, question: "", answer: "" },
+            { value: 500, question: "", answer: "" }
+          ]
+        },
+        {
+          topic: "Sex and the City",
+          questions: [
+            { value: 100, question: "Когда вышла первая серия \"Секса в большом городе\"?", answer: "6 июня 1998" },
+            { value: 200, question: "Кто пятая подруга?", answer: "... каждая зрительница" },
+            {
+              value: 300,
+              question: "Чья цитата?\n«Ходила к мужчине-гинекологу. Странное ощущение: он там пыжится полчаса, а ты уходишь без оргазма, да еще и со счетом»",
+              answer: "Саманты Джонс"
+            },
+            {
+              value: 400,
+              question: "О ком эта фраза: «...он был ошибкой, которую она хотела повторить?»",
+              answer: "Мистер Биг"
+            },
+            {
+              value: 500,
+              question: "Какая странная сумка была подарена и кому из героинь? Опиши ее. А какая странная сумка была у твоих подруг и у кого?",
+              answer: "Сумка-лебедь была у Кэрри, ее подарил Биг. Сумка-краб была у Даши Потехиной."
+            }
+          ]
+        },
+        {
+          topic: "Бэсти тут",
+          questions: [
+            {
+              value: 100,
+              question: "Почему чат называется \"хелп асап плиз девки?\" Вспомни, при каких обстоятельствах его создавали",
+              answer: ""
+            },
+            {
+              value: 200,
+              question: "Кто из твоих подруг был на свадьбах больше всего раз?",
+              answer: "Даша Потехина (но я точно не знаю, может, среди девчонок тоже кто-то был)"
+            },
+            { value: 300, question: "", answer: "" },
+            { value: 400, question: "", answer: "" },
+            { value: 500, question: "", answer: "" }
+          ]
+        }
+      ];
+
+      const board = document.getElementById("board");
+      const scoreNode = document.getElementById("score");
+      const finalScoreNode = document.getElementById("finalScore");
+      const overlay = document.getElementById("questionOverlay");
+      const finalBanner = document.getElementById("finalBanner");
+      const cardTopic = document.getElementById("cardTopic");
+      const cardValue = document.getElementById("cardValue");
+      const cardQuestion = document.getElementById("cardQuestion");
+      const cardAnswer = document.getElementById("cardAnswer");
+      const answerBlock = document.getElementById("answerBlock");
+      const questionActions = document.getElementById("questionActions");
+      const showAnswerButton = document.getElementById("showAnswer");
+      const resetButton = document.getElementById("resetGame");
+
+      let currentScore = 0;
+      let currentCard = null;
+      const usedQuestions = new Set();
+
+      function safeQuestionText(text) {
+        return text && text.trim()
+          ? text.trim()
+          : "Этот вопрос оставлен пустым в исходном файле. Можно разыграть его как импровизационный раунд.";
+      }
+
+      function safeAnswerText(text) {
+        return text && text.trim() ? text.trim() : "Ответ в CSV не указан.";
+      }
+
+      function renderBoard() {
+        board.innerHTML = "";
+
+        gameData.forEach((category, topicIndex) => {
+          const topicNode = document.createElement("div");
+          topicNode.className = "topic";
+          topicNode.textContent = category.topic;
+          board.appendChild(topicNode);
+        });
+
+        for (let row = 0; row < 5; row += 1) {
+          gameData.forEach((category, topicIndex) => {
+            const card = category.questions[row];
+            const key = `${topicIndex}-${row}`;
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "question-cell";
+            button.dataset.key = key;
+            button.innerHTML = `<span>${card.value}</span>`;
+
+            if (usedQuestions.has(key)) {
+              button.classList.add("is-used");
+            } else {
+              button.addEventListener("click", () => openQuestion(topicIndex, row));
+            }
+
+            board.appendChild(button);
+          });
+        }
+      }
+
+      function openQuestion(topicIndex, questionIndex) {
+        currentCard = {
+          topicIndex,
+          questionIndex,
+          key: `${topicIndex}-${questionIndex}`,
+          ...gameData[topicIndex].questions[questionIndex],
+          topic: gameData[topicIndex].topic
+        };
+
+        cardTopic.textContent = currentCard.topic;
+        cardValue.textContent = `${currentCard.value} очков`;
+        cardQuestion.textContent = safeQuestionText(currentCard.question);
+        cardAnswer.textContent = safeAnswerText(currentCard.answer);
+        answerBlock.classList.remove("is-visible");
+        questionActions.innerHTML = "";
+        questionActions.appendChild(showAnswerButton);
+
+        overlay.classList.add("is-open");
+        overlay.setAttribute("aria-hidden", "false");
+      }
+
+      function closeQuestion() {
+        overlay.classList.remove("is-open");
+        overlay.setAttribute("aria-hidden", "true");
+        currentCard = null;
+      }
+
+      function showAnswer() {
+        if (!currentCard) {
+          return;
+        }
+
+        answerBlock.classList.add("is-visible");
+        questionActions.innerHTML = "";
+
+        const correctButton = document.createElement("button");
+        correctButton.type = "button";
+        correctButton.className = "choice-btn correct";
+        correctButton.textContent = "Верно";
+        correctButton.addEventListener("click", () => finishQuestion(true));
+
+        const wrongButton = document.createElement("button");
+        wrongButton.type = "button";
+        wrongButton.className = "choice-btn wrong";
+        wrongButton.textContent = "Неверно";
+        wrongButton.addEventListener("click", () => finishQuestion(false));
+
+        questionActions.append(correctButton, wrongButton);
+      }
+
+      function finishQuestion(isCorrect) {
+        if (!currentCard) {
+          return;
+        }
+
+        usedQuestions.add(currentCard.key);
+
+        if (isCorrect) {
+          currentScore += currentCard.value;
+          scoreNode.textContent = currentScore;
+        }
+
+        closeQuestion();
+        renderBoard();
+        checkForCompletion();
+      }
+
+      function checkForCompletion() {
+        const totalQuestions = gameData.length * 5;
+        if (usedQuestions.size === totalQuestions) {
+          finalScoreNode.textContent = `${currentScore} баллов`;
+          finalBanner.classList.add("is-open");
+          finalBanner.setAttribute("aria-hidden", "false");
+        }
+      }
+
+      function resetGame() {
+        usedQuestions.clear();
+        currentScore = 0;
+        scoreNode.textContent = "0";
+        closeQuestion();
+        finalBanner.classList.remove("is-open");
+        finalBanner.setAttribute("aria-hidden", "true");
+        renderBoard();
+      }
+
+      showAnswerButton.addEventListener("click", showAnswer);
+      resetButton.addEventListener("click", resetGame);
+
+      overlay.addEventListener("click", (event) => {
+        if (event.target === overlay) {
+          closeQuestion();
+        }
+      });
+
+      finalBanner.addEventListener("click", resetGame);
+
+      renderBoard();
+    </script>
+  </body>
+</html>
