@@ -297,6 +297,25 @@
         line-height: 1.08;
       }
 
+      .card-media {
+        display: none;
+        justify-content: center;
+      }
+
+      .card-media.is-visible {
+        display: flex;
+      }
+
+      .card-media img {
+        width: min(100%, 380px);
+        max-height: 32vh;
+        object-fit: contain;
+        border-radius: 22px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 18px 36px rgba(0, 0, 0, 0.24);
+        background: rgba(255, 255, 255, 0.03);
+      }
+
       .answer-block {
         display: none;
         padding: 20px;
@@ -474,6 +493,9 @@
         </div>
 
         <p class="card-question" id="cardQuestion"></p>
+        <div class="card-media" id="cardMedia">
+          <img id="cardMediaImage" alt="" />
+        </div>
 
         <div class="answer-block" id="answerBlock">
           <span class="answer-label">Ответ</span>
@@ -501,11 +523,19 @@
         {
           topic: "Вопросы от Кости",
           questions: [
-            { value: 100, question: "", answer: "" },
-            { value: 200, question: "", answer: "" },
-            { value: 300, question: "", answer: "" },
-            { value: 400, question: "", answer: "" },
-            { value: 500, question: "", answer: "" }
+            { value: 100, question: "Моё коронное блюдо?", answer: "Курица с ананасами" },
+            { value: 200, question: "Как ты записана у меня в телефоне?", answer: "Пусь сербский" },
+            {
+              value: 300,
+              question: "На сколько концертов, на которые у меня были билеты, я не смог попасть?",
+              answer: "это скорее шутка, точно 2, вероятно будет 3"
+            },
+            {
+              value: 400,
+              question: "Как называется город, в который мы ездили перед моим возвращением в Москву?",
+              answer: "Лахденпохья"
+            },
+            { value: 500, question: "Как называется мое любимое пиво?", answer: "Дюшес де Бургунь" }
           ]
         },
         {
@@ -535,9 +565,21 @@
               question: "Что тебя очень удивило в первом магазине свадебных платьев в Сербии?",
               answer: "Что нельзя платья фотографировать и что цена на такое же платье, как в РФ, почти в 2 раза выше"
             },
-            { value: 300, question: "", answer: "" },
-            { value: 400, question: "", answer: "" },
-            { value: 500, question: "", answer: "" }
+            {
+              value: 300,
+              question: "Галстук жениха разрезается на части и продается гостям свадьбы женихами, а вырученные деньги покрывают часть свадебных расходов.\nНазови страну этой традиции",
+              answer: "Италия"
+            },
+            {
+              value: 400,
+              question: "Традиция готовить его на свадьбу пришла из Древнего Рима, где принято разламывать хлеб над головой невесты в знак плодородия",
+              answer: "Торт"
+            },
+            {
+              value: 500,
+              question: "Расположи годовщины свадеб в порядке возрастания лет вместе: деревянная, клубничная, серебряная, ландышевая, жемчужная, алмазная",
+              answer: "Деревянная (5 лет), Ландышевая (13), Серебряная (25), Жемчужная (30), Клубничная (33), Алмазная (60)"
+            }
           ]
         },
         {
@@ -573,11 +615,28 @@
             {
               value: 200,
               question: "Кто из твоих подруг был на свадьбах больше всего раз?",
-              answer: "Даша Потехина (но я точно не знаю, может, среди девчонок тоже кто-то был)"
+              answer: "Даша Потехина"
             },
-            { value: 300, question: "", answer: "" },
-            { value: 400, question: "", answer: "" },
-            { value: 500, question: "", answer: "" }
+            {
+              value: 300,
+              question: "Какой был наш классический плей-лист и напиток в 16 доме, когда мы были молоды?",
+              answer: "Шансон (Владимирский централ и тд) и водка"
+            },
+            {
+              value: 400,
+              question: "Когда я стану женой, я бы хотела не брать пример с мамы в следующем…",
+              answer: "В воспитании мальчиков"
+            },
+            {
+              value: 500,
+              question: "Назови дату события?",
+              answer: "9 июня 2025",
+              media: {
+                type: "image",
+                src: "gifs/cheersmem.gif",
+                alt: "Праздничная гифка для вопроса"
+              }
+            }
           ]
         }
       ];
@@ -590,6 +649,8 @@
       const cardTopic = document.getElementById("cardTopic");
       const cardValue = document.getElementById("cardValue");
       const cardQuestion = document.getElementById("cardQuestion");
+      const cardMedia = document.getElementById("cardMedia");
+      const cardMediaImage = document.getElementById("cardMediaImage");
       const cardAnswer = document.getElementById("cardAnswer");
       const answerBlock = document.getElementById("answerBlock");
       const questionActions = document.getElementById("questionActions");
@@ -608,6 +669,19 @@
 
       function safeAnswerText(text) {
         return text && text.trim() ? text.trim() : "Ответ в CSV не указан.";
+      }
+
+      function updateCardMedia(media) {
+        if (media && media.type === "image" && media.src) {
+          cardMediaImage.src = media.src;
+          cardMediaImage.alt = media.alt || "";
+          cardMedia.classList.add("is-visible");
+          return;
+        }
+
+        cardMediaImage.removeAttribute("src");
+        cardMediaImage.alt = "";
+        cardMedia.classList.remove("is-visible");
       }
 
       function renderBoard() {
@@ -653,6 +727,7 @@
         cardTopic.textContent = currentCard.topic;
         cardValue.textContent = `${currentCard.value} очков`;
         cardQuestion.textContent = safeQuestionText(currentCard.question);
+        updateCardMedia(currentCard.media);
         cardAnswer.textContent = safeAnswerText(currentCard.answer);
         answerBlock.classList.remove("is-visible");
         questionActions.innerHTML = "";

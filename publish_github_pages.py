@@ -44,6 +44,14 @@ def write_text(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+def copy_tree_if_exists(source: Path, target: Path) -> None:
+    if not source.exists():
+        return
+    if target.exists():
+        shutil.rmtree(target)
+    shutil.copytree(source, target)
+
+
 def build_publish_folder(site_file: Path, publish_dir: Path) -> None:
     publish_dir.mkdir(parents=True, exist_ok=True)
 
@@ -55,6 +63,9 @@ def build_publish_folder(site_file: Path, publish_dir: Path) -> None:
 
     # Useful if someone opens a non-root route later.
     shutil.copy2(site_file, publish_dir / "404.html")
+
+    # Copy static assets referenced by the page.
+    copy_tree_if_exists(site_file.parent / "gifs", publish_dir / "gifs")
 
 
 def build_readme(project_root: Path, publish_dir: Path, owner: str, repo_name: str) -> None:
