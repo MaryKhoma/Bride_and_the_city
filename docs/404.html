@@ -306,7 +306,8 @@
         display: flex;
       }
 
-      .card-media img {
+      .card-media img,
+      .card-media video {
         width: min(100%, 380px);
         max-height: 32vh;
         object-fit: contain;
@@ -495,6 +496,7 @@
         <p class="card-question" id="cardQuestion"></p>
         <div class="card-media" id="cardMedia">
           <img id="cardMediaImage" alt="" />
+          <video id="cardMediaVideo" muted loop playsinline preload="auto"></video>
         </div>
 
         <div class="answer-block" id="answerBlock">
@@ -632,9 +634,9 @@
               question: "Назови дату события?",
               answer: "9 июня 2025",
               media: {
-                type: "image",
-                src: "gifs/cheersmem.gif",
-                alt: "Праздничная гифка для вопроса"
+                type: "video",
+                src: "gifs/cheersmem.mp4",
+                alt: "Праздничное видео для вопроса"
               }
             }
           ]
@@ -651,6 +653,7 @@
       const cardQuestion = document.getElementById("cardQuestion");
       const cardMedia = document.getElementById("cardMedia");
       const cardMediaImage = document.getElementById("cardMediaImage");
+      const cardMediaVideo = document.getElementById("cardMediaVideo");
       const cardAnswer = document.getElementById("cardAnswer");
       const answerBlock = document.getElementById("answerBlock");
       const questionActions = document.getElementById("questionActions");
@@ -672,10 +675,26 @@
       }
 
       function updateCardMedia(media) {
+        cardMediaImage.style.display = "none";
+        cardMediaVideo.style.display = "none";
+        cardMediaVideo.pause();
+        cardMediaVideo.removeAttribute("src");
+        cardMediaVideo.load();
+
         if (media && media.type === "image" && media.src) {
           cardMediaImage.src = media.src;
           cardMediaImage.alt = media.alt || "";
+          cardMediaImage.style.display = "block";
           cardMedia.classList.add("is-visible");
+          return;
+        }
+
+        if (media && media.type === "video" && media.src) {
+          cardMediaVideo.src = media.src;
+          cardMediaVideo.setAttribute("aria-label", media.alt || "");
+          cardMediaVideo.style.display = "block";
+          cardMedia.classList.add("is-visible");
+          void cardMediaVideo.play().catch(() => {});
           return;
         }
 
@@ -738,6 +757,7 @@
       }
 
       function closeQuestion() {
+        updateCardMedia(null);
         overlay.classList.remove("is-open");
         overlay.setAttribute("aria-hidden", "true");
         currentCard = null;
